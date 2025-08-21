@@ -1,282 +1,372 @@
-"use client"
+'use client'
 
-import { useState, useEffect } from "react"
-import { useSession, signOut } from "next-auth/react"
-import { useRouter } from "next/navigation"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Upload, Target, MessageSquare, BarChart3, LogOut, CheckCircle, RefreshCw, BookOpen } from "lucide-react"
+import { useState, useEffect } from 'react'
+import Link from 'next/link'
+import { 
+  Plus, 
+  Search, 
+  Filter, 
+  MoreVertical, 
+  GitBranch, 
+  MessageSquare, 
+  Clock, 
+  TrendingUp,
+  Code,
+  Users,
+  Activity,
+  Archive,
+  Layers,
+  FileText,
+  Zap
+} from 'lucide-react'
 
-export default function DashboardPage() {
-  const { data: session, status } = useSession()
-  const router = useRouter()
-  const [currentStep, setCurrentStep] = useState(1)
-  const [resumeInfo, setResumeInfo] = useState<any>(null)
-  const [hasResume, setHasResume] = useState(false)
-  const [aiProfile, setAiProfile] = useState<any>(null)
+// 初始空数据 - 从API获取
+const initialStats = {
+  totalRepositories: 0,
+  completedAnalysis: 0,
+  totalDocuments: 0,
+  analysisInProgress: 0
+}
 
+export default function Dashboard() {
+  const [repositories, setRepositories] = useState([])
+  const [stats, setStats] = useState(initialStats)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [isLoading, setIsLoading] = useState(false)
+
+  // 页面加载时获取仓库数据
   useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/login")
-    }
-  }, [status, router])
+    loadRepositories()
+  }, [])
 
-  useEffect(() => {
-    // 检查用户是否已上传简历
-    if (session?.user?.id) {
-      checkResume()
-    }
-  }, [session])
-
-  const checkResume = async () => {
+  const loadRepositories = async () => {
+    setIsLoading(true)
     try {
-      const response = await fetch("/api/resume/check")
+      // 先获取文档数据，然后转换为仓库维度
+      const response = await fetch('/api/documents')
       const data = await response.json()
-      setHasResume(data.hasResume)
-      setResumeInfo(data.resume)
       
-      // 如果有简历，尝试获取AI分析数据
-      if (data.hasResume && data.resume.id) {
-        try {
-          const aiResponse = await fetch(`/api/resume/ai-profile/${data.resume.id}`)
-          const aiResult = await aiResponse.json()
-          if (aiResult.success && aiResult.data.hasAIProfile) {
-            setAiProfile(aiResult.data)
-          }
-        } catch (aiError) {
-          console.log("AI分析数据获取失败，使用基础数据:", aiError)
-        }
-        setCurrentStep(2)
+      if (data.success && data.data?.documents?.length > 0) {
+        const docs = data.data.documents
+        
+        // 将文档按仓库分组
+        const repoData = groupDocumentsByRepository(docs)
+        setRepositories(repoData)
+        
+        // 计算仓库级别的统计信息
+        const calculatedStats = calculateRepositoryStats(repoData)
+        setStats(calculatedStats)
       }
     } catch (error) {
-      console.error("Error checking resume:", error)
+      console.error('加载仓库数据失败:', error)
+    } finally {
+      setIsLoading(false)
     }
   }
 
-  if (status === "loading") {
-    return <div className="min-h-screen flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
-        <p className="mt-4 text-muted-foreground">加载中...</p>
-      </div>
-    </div>
+  const groupDocumentsByRepository = (docs) => {
+    // 基于现有文档推断仓库信息
+    const repoMap = new Map()
+    
+    docs.forEach(doc => {
+      // 从文档标签或内容推断仓库信息
+      const repoName = extractRepositoryName(doc) || 'Unknown Repository'
+      const repoUrl = extractRepositoryUrl(doc) || ''
+      
+      if (!repoMap.has(repoName)) {
+        repoMap.set(repoName, {
+          id: `repo-${repoName.toLowerCase().replace(/\s+/g, '-')}`,
+          name: repoName,
+          description: `AI分析生成的${repoName}代码仓库文档`,
+          repoUrl: repoUrl,
+          status: 'COMPLETED',
+          documents: [],
+          totalDocuments: 0,
+          lastAnalyzed: doc.lastUpdated,
+          technologies: new Set(),
+          languages: new Set()
+        })
+      }
+      
+      const repo = repoMap.get(repoName)
+      repo.documents.push(doc)
+      repo.totalDocuments++
+      
+      // 收集技术栈和语言信息
+      if (doc.tags) {
+        doc.tags.forEach(tag => {
+          if (['TypeScript', 'JavaScript', 'Python', 'Java', 'Go', 'Rust'].includes(tag)) {
+            repo.languages.add(tag)
+          } else {
+            repo.technologies.add(tag)
+          }
+        })
+      }
+    })
+    
+    return Array.from(repoMap.values()).map(repo => ({
+      ...repo,
+      technologies: Array.from(repo.technologies),
+      languages: Array.from(repo.languages)
+    }))
   }
 
-  if (!session) return null
+  const extractRepositoryName = (doc) => {
+    // 从文档标题或标签中提取仓库名称
+    if (doc.tags?.includes('CodeMockLab')) return 'CodeMockLab'
+    if (doc.title.includes('CodeMockLab')) return 'CodeMockLab'
+    if (doc.title.includes('架构分析')) return 'CodeMockLab' // 基于已知的分析内容
+    return 'AI Analysis Project'
+  }
 
-  const steps = [
-    {
-      id: 1,
-      title: "上传简历",
-      description: "上传您的简历，让AI了解您的技能和经验",
-      icon: Upload,
-      href: "/upload",
-      status: hasResume ? "completed" : "pending"
-    },
-    {
-      id: 2,
-      title: "选择刷题模式",
-      description: "AI内置题库或实时生成，选择适合的练习方式",
-      icon: Target,
-      href: "/interview/mode-select",
-      status: hasResume ? "pending" : "disabled"
-    },
-    {
-      id: 3,
-      title: "AI模拟面试",
-      description: "开始您的个性化面试训练",
-      icon: MessageSquare,
-      href: "/interview/start",
-      status: "disabled"
-    },
-    {
-      id: 4,
-      title: "查看面试报告",
-      description: "获得详细的面试分析和改进建议",
-      icon: BarChart3,
-      href: "/report",
-      status: "disabled"
+  const extractRepositoryUrl = (doc) => {
+    // 基于已知信息返回仓库URL
+    if (doc.tags?.includes('CodeMockLab') || doc.title.includes('CodeMockLab')) {
+      return 'https://github.com/ink-hz/CodeMockLab'
     }
-  ]
+    return ''
+  }
+
+  const calculateRepositoryStats = (repos) => {
+    return {
+      totalRepositories: repos.length,
+      completedAnalysis: repos.filter(repo => repo.status === 'COMPLETED').length,
+      totalDocuments: repos.reduce((sum, repo) => sum + repo.totalDocuments, 0),
+      analysisInProgress: repos.filter(repo => repo.status === 'IN_PROGRESS').length
+    }
+  }
+
+  const filteredRepositories = repositories.filter(repo => {
+    const matchesSearch = repo.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         repo.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         repo.repoUrl?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         repo.technologies?.some(tech => tech.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                         repo.languages?.some(lang => lang.toLowerCase().includes(searchTerm.toLowerCase()))
+    
+    if (filter === 'all') return matchesSearch
+    if (filter === 'completed') return matchesSearch && repo.status === 'COMPLETED'
+    if (filter === 'analyzing') return matchesSearch && repo.status === 'IN_PROGRESS'
+    if (filter === 'pending') return matchesSearch && repo.status === 'PENDING'
+    
+    return matchesSearch
+  })
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'COMPLETED':
+        return <span className="px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">已完成</span>
+      case 'IN_PROGRESS':
+        return <span className="px-2 py-1 text-xs bg-blue-100 text-blue-800 rounded-full">分析中</span>
+      case 'PENDING':
+        return <span className="px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-full">待处理</span>
+      case 'FAILED':
+        return <span className="px-2 py-1 text-xs bg-red-100 text-red-800 rounded-full">失败</span>
+      default:
+        return <span className="px-2 py-1 text-xs bg-gray-100 text-gray-800 rounded-full">未知</span>
+    }
+  }
+
+  const formatLanguages = (languages: any) => {
+    if (!languages) return '分析中...'
+    
+    const sorted = Object.entries(languages)
+      .sort(([, a], [, b]) => (b as number) - (a as number))
+      .slice(0, 2)
+    
+    return sorted.map(([lang, lines]) => `${lang} (${lines})`).join(', ')
+  }
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('zh-CN', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    })
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <header className="bg-white border-b">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold">CodeMockLab</h1>
-          <div className="flex items-center space-x-4">
-            <span className="text-sm text-muted-foreground">
-              欢迎，{session.user?.name || session.user?.email}
-            </span>
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={() => signOut({ callbackUrl: "/" })}
-            >
-              <LogOut className="h-4 w-4 mr-2" />
-              退出
-            </Button>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-gray-50">
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold mb-2">开始您的AI面试之旅</h2>
-          <p className="text-muted-foreground">只需4个简单步骤，获得专业的面试训练</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold text-gray-900 mb-2">代码仓库管理中心</h1>
+          <p className="text-gray-600">管理已分析的代码仓库，查看AI生成的文档和统计信息</p>
+        </div>
+
+        {/* Stats Overview */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <div className="bg-white p-6 rounded-lg shadow-sm border">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">代码仓库总数</p>
+                <p className="text-2xl font-bold text-gray-900">{stats.totalRepositories}</p>
+              </div>
+              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                <GitBranch className="w-5 h-5 text-blue-600" />
+              </div>
+            </div>
+          </div>
           
-          {/* 快捷访问区域 */}
-          <div className="flex justify-center gap-4 mt-6">
-            <Button 
-              variant="outline" 
-              onClick={() => router.push("/dashboard/questions")}
-              className="flex items-center gap-2"
-            >
-              <BookOpen className="w-4 h-4" />
-              题目看板
-            </Button>
+          <div className="bg-white p-6 rounded-lg shadow-sm border">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">已完成分析</p>
+                <p className="text-2xl font-bold text-gray-900">{stats.completedAnalysis}</p>
+              </div>
+              <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                <Layers className="w-5 h-5 text-green-600" />
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white p-6 rounded-lg shadow-sm border">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">生成文档数</p>
+                <p className="text-2xl font-bold text-gray-900">{stats.totalDocuments}</p>
+              </div>
+              <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                <FileText className="w-5 h-5 text-purple-600" />
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white p-6 rounded-lg shadow-sm border">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-600">正在分析</p>
+                <p className="text-2xl font-bold text-gray-900">{stats.analysisInProgress}</p>
+              </div>
+              <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                <Zap className="w-5 h-5 text-orange-600" />
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* 简历状态显示 */}
-        {hasResume && resumeInfo && (
-          <div className="max-w-4xl mx-auto mb-6">
-            <Card className="bg-green-50 border-green-200">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <CheckCircle className="h-5 w-5 text-green-600" />
-                    <div>
-                      <h3 className="font-semibold">简历已上传</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {resumeInfo.fileName} - 上传于 {new Date(resumeInfo.createdAt).toLocaleDateString()}
-                      </p>
+        {/* Repository Analysis Section */}
+        <div className="bg-white rounded-lg shadow-sm border">
+          <div className="px-6 py-4 border-b">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
+              <h2 className="text-lg font-semibold text-gray-900">代码仓库列表</h2>
+              
+              <div className="flex items-center space-x-4">
+                <div className="relative">
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="搜索仓库..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+                
+                <select
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="all">全部状态</option>
+                  <option value="completed">已完成</option>
+                  <option value="analyzing">分析中</option>
+                  <option value="pending">待分析</option>
+                </select>
+                
+                <Link
+                  href="/analysis/new"
+                  className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>新增仓库分析</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          <div className="divide-y">
+            {isLoading ? (
+              <div className="px-6 py-12 text-center">
+                <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p className="text-gray-600">加载代码仓库中...</p>
+              </div>
+            ) : filteredRepositories.length === 0 ? (
+              <div className="px-6 py-12 text-center">
+                <GitBranch className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">没有找到代码仓库</h3>
+                <p className="text-gray-600 mb-4">
+                  {searchTerm ? '没有匹配的仓库' : '还没有分析任何代码仓库'}
+                </p>
+                <Link
+                  href="/analysis/new"
+                  className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center space-x-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>分析新仓库</span>
+                </Link>
+              </div>
+            ) : (
+              filteredRepositories.map((repo) => (
+                <div key={repo.id} className="px-6 py-6 hover:bg-gray-50 transition-colors">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center space-x-3 mb-3">
+                        <GitBranch className="w-5 h-5 text-gray-600" />
+                        <div className="flex items-center space-x-3">
+                          <h3 className="text-lg font-medium text-gray-900">{repo.name}</h3>
+                          {getStatusBadge(repo.status)}
+                          {repo.languages.length > 0 && (
+                            <div className="flex items-center space-x-1">
+                              <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+                              <span className="text-sm text-gray-600">{repo.languages[0]}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      
+                      <p className="text-gray-600 mb-3">{repo.description}</p>
+                      
+                      <div className="flex items-center space-x-6 mb-3 text-sm text-gray-500">
+                        <span>🔗 {repo.repoUrl}</span>
+                        <span>📄 {repo.totalDocuments} 个分析文档</span>
+                        <span>📅 最后分析: {repo.lastAnalyzed}</span>
+                      </div>
+
+                      {/* 技术栈标签 */}
+                      {(repo.languages.length > 0 || repo.technologies.length > 0) && (
+                        <div className="flex flex-wrap gap-2 mb-3">
+                          {repo.languages.map((lang: string) => (
+                            <span key={lang} className="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded-full">
+                              {lang}
+                            </span>
+                          ))}
+                          {repo.technologies.slice(0, 3).map((tech: string) => (
+                            <span key={tech} className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full">
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                  <div className="flex gap-2">
-                    {aiProfile && (
-                      <Button 
-                        variant="default" 
-                        size="sm"
-                        onClick={() => router.push("/resume-analysis")}
+                    
+                    <div className="flex items-center space-x-3 ml-6">
+                      <Link
+                        href="/knowledge-base"
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
                       >
-                        <BarChart3 className="h-4 w-4 mr-2" />
-                        查看AI分析报告
-                      </Button>
-                    )}
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => router.push("/upload")}
-                    >
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      更新简历
-                    </Button>
+                        查看知识库
+                      </Link>
+                      
+                      <button className="p-2 text-gray-400 hover:text-gray-600">
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </CardHeader>
-              {(aiProfile?.techStack || resumeInfo.techKeywords) && (
-                <CardContent>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    {aiProfile?.techStack ? "核心技术栈（按重要性排序）" : "识别的技能"}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {aiProfile?.techStack ? (
-                      // 显示AI分析的技术栈，按valueScore排序
-                      aiProfile.techStack.slice(0, 8).map((tech: any, index: number) => (
-                        <Badge 
-                          key={index} 
-                          variant={tech.valueScore >= 90 ? "default" : "secondary"}
-                          className={tech.valueScore >= 90 ? "bg-blue-600 text-white" : ""}
-                        >
-                          {tech.technology} ({tech.valueScore})
-                        </Badge>
-                      ))
-                    ) : (
-                      // 备用：显示基础解析的技术关键词
-                      resumeInfo.techKeywords.slice(0, 8).map((keyword: string, index: number) => (
-                        <Badge key={index} variant="secondary">
-                          {keyword}
-                        </Badge>
-                      ))
-                    )}
-                  </div>
-                </CardContent>
-              )}
-            </Card>
-          </div>
-        )}
-
-        <div className="max-w-4xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-6">
-            {steps.map((step, index) => {
-              const Icon = step.icon
-              const isActive = step.id === currentStep
-              const isCompleted = step.id < currentStep || (step.id === 1 && hasResume)
-              const isDisabled = step.id === 1 ? false : step.id === 2 ? !hasResume : step.id > currentStep
-
-              return (
-                <Card 
-                  key={step.id}
-                  className={`cursor-pointer transition-all ${
-                    isActive ? "ring-2 ring-primary shadow-lg" : 
-                    isCompleted ? "bg-green-50 border-green-200" :
-                    isDisabled ? "opacity-50" : "hover:shadow-md"
-                  }`}
-                  onClick={() => !isDisabled && router.push(step.href)}
-                >
-                  <CardHeader>
-                    <div className="flex items-center space-x-3">
-                      <div className={`rounded-full p-2 ${
-                        isCompleted ? "bg-green-500 text-white" :
-                        isActive ? "bg-primary text-primary-foreground" :
-                        "bg-muted"
-                      }`}>
-                        <Icon className="h-6 w-6" />
-                      </div>
-                      <div>
-                        <CardTitle className="text-lg">
-                          第{step.id}步: {step.title}
-                        </CardTitle>
-                        {isActive && !isCompleted && (
-                          <span className="text-xs bg-primary text-primary-foreground px-2 py-1 rounded">
-                            当前步骤
-                          </span>
-                        )}
-                        {isCompleted && (
-                          <span className="text-xs bg-green-500 text-white px-2 py-1 rounded">
-                            已完成
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <CardDescription className="text-base">
-                      {step.description}
-                    </CardDescription>
-                    {isActive && !isCompleted && (
-                      <Button className="mt-4 w-full">
-                        立即开始
-                      </Button>
-                    )}
-                    {step.id === 1 && hasResume && (
-                      <Button 
-                        className="mt-4 w-full" 
-                        variant="outline"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          router.push("/upload")
-                        }}
-                      >
-                        重新上传
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              )
-            })}
+              ))
+            )}
           </div>
         </div>
       </div>

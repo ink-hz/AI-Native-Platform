@@ -10,11 +10,13 @@ export async function GET() {
     const requiredEnvs = [
       'DATABASE_URL',
       'NEXTAUTH_URL', 
-      'NEXTAUTH_SECRET',
-      'DEEPSEEK_API_KEY'
+      'NEXTAUTH_SECRET'
     ]
     
     const missingEnvs = requiredEnvs.filter(env => !process.env[env])
+    
+    // Check if at least one AI service is configured
+    const hasAIService = process.env.DEEPSEEK_API_KEY || process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY
     
     if (missingEnvs.length > 0) {
       return NextResponse.json({
@@ -22,6 +24,14 @@ export async function GET() {
         message: `Missing environment variables: ${missingEnvs.join(', ')}`,
         timestamp: new Date().toISOString()
       }, { status: 500 })
+    }
+    
+    if (!hasAIService) {
+      return NextResponse.json({
+        status: 'warning',
+        message: 'No AI service configured (DEEPSEEK_API_KEY, ANTHROPIC_API_KEY, or OPENAI_API_KEY required)',
+        timestamp: new Date().toISOString()
+      }, { status: 200 })
     }
     
     return NextResponse.json({
@@ -33,7 +43,11 @@ export async function GET() {
       database: 'connected',
       services: {
         prisma: 'ok',
-        deepseek: process.env.DEEPSEEK_API_KEY ? 'configured' : 'missing',
+        ai_services: {
+          deepseek: process.env.DEEPSEEK_API_KEY ? 'configured' : 'not_configured',
+          anthropic: process.env.ANTHROPIC_API_KEY ? 'configured' : 'not_configured',
+          openai: process.env.OPENAI_API_KEY ? 'configured' : 'not_configured'
+        },
         auth: process.env.NEXTAUTH_SECRET ? 'configured' : 'missing'
       }
     })

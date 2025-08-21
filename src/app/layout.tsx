@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { Navbar } from "@/components/navbar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CodeMockLab - AI驱动的程序员模拟面试平台",
-  description: "基于大语言模型的智能面试准备平台，为程序员提供个性化、高质量的模拟面试体验",
+  title: "ZTP AI Native Platform - AI代码仓库知识库",
+  description: "基于AI的智能代码仓库分析系统，自动生成架构文档、代码结构分析、模块特性说明等知识库内容",
 };
 
 export default function RootLayout({
@@ -29,6 +30,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <Providers>
+          <Navbar />
           {children}
         </Providers>
       </body>

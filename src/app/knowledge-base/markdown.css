@@ -1,0 +1,74 @@
+/* 代码高亮样式 - 浅色主题 */
+.hljs {
+  background: #f9fafb !important;
+  color: #374151 !important;
+  padding: 1rem !important;
+  border-radius: 0.5rem !important;
+  border: 1px solid #e5e7eb !important;
+  font-size: 0.875rem !important;
+  line-height: 1.5 !important;
+  overflow-x: auto !important;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: #6b7280 !important;
+  font-style: italic !important;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-type {
+  color: #dc2626 !important;
+  font-weight: 600 !important;
+}
+
+.hljs-string,
+.hljs-attribute {
+  color: #059669 !important;
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-variable {
+  color: #d97706 !important;
+}
+
+.hljs-function,
+.hljs-title {
+  color: #2563eb !important;
+  font-weight: 600 !important;
+}
+
+.hljs-built_in {
+  color: #7c3aed !important;
+}
+
+.hljs-tag {
+  color: #dc2626 !important;
+}
+
+.hljs-name {
+  color: #2563eb !important;
+}
+
+.hljs-attr {
+  color: #d97706 !important;
+}
+
+/* 确保代码块在浅色背景下有足够的对比度 */
+pre code.hljs {
+  display: block;
+  color: #374151 !important;
+}
+
+/* 行内代码样式保持一致 */
+code:not(.hljs) {
+  background-color: #f3f4f6 !important;
+  color: #dc2626 !important;
+  padding: 0.125rem 0.375rem !important;
+  border-radius: 0.25rem !important;
+  font-size: 0.875rem !important;
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace !important;
+}

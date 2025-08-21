@@ -1,7 +1,7 @@
 {
-  "name": "codemocklab",
+  "name": "ztp-ai-native-platform",
   "version": "1.0.0",
-  "description": "AI驱动的程序员模拟面试平台",
+  "description": "ZTP AI Native Platform - 智能代码仓库分析与AI对话平台",
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
@@ -19,12 +19,13 @@
     "dev:start": "chmod +x scripts/dev.sh && ./scripts/dev.sh",
     "prod:deploy": "chmod +x scripts/prod.sh && ./scripts/prod.sh",
     "db:manage": "chmod +x scripts/database.sh && ./scripts/database.sh",
-    "docker:build": "docker build -t codemocklab .",
+    "docker:build": "docker build -t ztp-ai-native-platform .",
     "docker:run": "docker-compose up -d",
     "docker:stop": "docker-compose down",
     "docker:logs": "docker-compose logs -f"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.60.0",
     "@auth/prisma-adapter": "^2.10.0",
     "@hookform/resolvers": "^5.2.1",
     "@prisma/client": "^6.14.0",
@@ -36,6 +37,8 @@
     "@radix-ui/react-select": "^2.2.6",
     "@radix-ui/react-tabs": "^1.1.13",
     "@tailwindcss/typography": "^0.5.16",
+    "@types/mermaid": "^9.1.0",
+    "@types/react-syntax-highlighter": "^15.5.13",
     "autoprefixer": "^10.4.21",
     "axios": "^1.11.0",
     "bcryptjs": "^3.0.2",
@@ -45,6 +48,7 @@
     "jspdf": "^3.0.1",
     "lucide-react": "^0.539.0",
     "mammoth": "^1.10.0",
+    "mermaid": "^11.10.0",
     "next": "15.4.6",
     "next-auth": "^4.24.11",
     "node-fetch": "^3.3.2",
@@ -54,6 +58,10 @@
     "react-dom": "19.1.0",
     "react-hook-form": "^7.62.0",
     "react-markdown": "^10.1.0",
+    "react-syntax-highlighter": "^15.6.1",
+    "rehype-highlight": "^7.0.2",
+    "rehype-raw": "^7.0.0",
+    "remark-gfm": "^4.0.1",
     "socket.io-client": "^4.8.1",
     "tailwind-merge": "^3.3.1",
     "zod": "^4.0.17"
@@ -76,13 +84,13 @@
   },
   "keywords": [
     "ai",
-    "interview",
-    "programming",
-    "mock",
+    "repository",
+    "analysis",
+    "claude",
     "nextjs",
     "typescript",
     "prisma"
   ],
-  "author": "CodeMockLab Team",
+  "author": "ZTP AI Native Platform Team",
   "license": "MIT"
 }
