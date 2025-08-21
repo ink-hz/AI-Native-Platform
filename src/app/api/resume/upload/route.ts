@@ -212,7 +212,7 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
         complexity: project.complexity || '中等',
         impact: project.achievements || project.impact || '业务价值贡献',
         role: project.role || '开发工程师',
-        highlights: project.highlights || [],
+        highlights: project.highlights || (project.achievements ? [project.achievements] : []),
         techDepth: project.techDepth || [],
         interviewQuestions: project.interviewQuestions || []
       })),
@@ -289,6 +289,7 @@ ${content}
       "techDepth": ["核心技术1", "核心技术2"],
       "complexity": "低|中|高|极高",
       "achievements": "成果描述（原文）",
+      "highlights": ["项目亮点1", "项目亮点2"],
       "interviewQuestions": ["基于该具体项目的3个技术深度问题"]
     }
   ],
@@ -317,16 +318,6 @@ ${content}
     "岗位类型": "匹配度百分比（基于实际经验）"
   }
 }
-
-**模拟面试题库生成要求**：
-1. 每个方向生成5-8个高质量问题，确保覆盖不同难度层次
-2. 问题必须与候选人的实际经验和技术栈高度相关
-3. 避免通用性问题，专注于个性化的深度考察
-4. 技术深度问题需要覆盖候选人最强的3个核心技术
-5. 系统设计题要结合候选人的实际项目规模和复杂度
-6. 领导力问题要基于候选人的实际管理经验和团队规模
-7. 问题描述要具体明确，避免过于宽泛
-8. 每类问题按难度递增排序：基础→进阶→高级→专家级
 
 **关键要求（违反将被拒绝）**：
 1. 技术栈必须按dominanceScore降序排列，架构师相关技术必须排在最前面
@@ -479,7 +470,7 @@ async function generateFallbackAnalysis(content: string) {
       impact: "业务价值贡献",
       achievements: "业务价值贡献",
       role: "开发工程师",
-      highlights: ["技术实现", "项目交付"],
+      highlights: ["技术实现与创新", "项目按时交付"],
       interviewQuestions: []
     }],
     skillAssessment: {
@@ -667,7 +658,7 @@ async function saveAIProfileToDatabase(resumeId: string, analysis: any, metadata
             complexity: project.complexity || '中等',
             impact: project.achievements || project.impact || '业务价值贡献',
             role: project.role || '开发工程师',
-            highlights: project.highlights || [],
+            highlights: project.highlights || (project.achievements ? [project.achievements] : []),
             techDepth: project.techDepth || [],
             interviewQuestions: project.interviewQuestions || []
           }

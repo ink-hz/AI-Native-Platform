@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Breadcrumb } from "@/components/ui/breadcrumb"
 import { Progress } from "@/components/ui/progress"
-import { ArrowLeft, Brain, BarChart3, Star, Lightbulb, Target, TrendingUp, Users, MessageSquare, Layers, CheckCircle } from "lucide-react"
+import { Brain, BarChart3, Star, Lightbulb, Target, TrendingUp, Users, MessageSquare, Layers, CheckCircle } from "lucide-react"
 
 export default function ResumeAnalysisPage() {
   const { data: session, status } = useSession()
@@ -16,6 +17,7 @@ export default function ResumeAnalysisPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // 所有useEffect必须在组件顶层
   useEffect(() => {
     // 只在确认未认证且不是loading状态时重定向
     if (status === "unauthenticated") {
@@ -23,29 +25,6 @@ export default function ResumeAnalysisPage() {
       router.push("/login")
     }
   }, [status, router])
-  
-  // 如果还在认证检查中，显示加载状态
-  if (status === "loading") {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-lg text-muted-foreground">验证用户身份...</p>
-        </div>
-      </div>
-    )
-  }
-  
-  // 如果未认证，不渲染任何内容（避免闪烁）
-  if (status === "unauthenticated") {
-    return null
-  }
-
-  useEffect(() => {
-    if (session?.user?.id) {
-      fetchAIProfile()
-    }
-  }, [session])
 
   const fetchAIProfile = async () => {
     setLoading(true)
@@ -74,6 +53,29 @@ export default function ResumeAnalysisPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  useEffect(() => {
+    if (session?.user?.id) {
+      fetchAIProfile()
+    }
+  }, [session])
+  
+  // 如果还在认证检查中，显示加载状态
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-lg text-muted-foreground">验证用户身份...</p>
+        </div>
+      </div>
+    )
+  }
+  
+  // 如果未认证，不渲染任何内容（避免闪烁）
+  if (status === "unauthenticated") {
+    return null
   }
 
   if (loading) {
@@ -107,20 +109,21 @@ export default function ResumeAnalysisPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="container mx-auto px-4 py-8">
-        {/* 顶部导航 */}
+        {/* 面包屑导航 */}
         <div className="mb-6">
-          <Button 
-            variant="ghost" 
-            onClick={() => router.push("/dashboard")}
-            className="mb-4"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            返回控制台
-          </Button>
-          
+          <Breadcrumb 
+            items={[
+              { label: "Dashboard", href: "/dashboard" },
+              { label: "简历分析报告" }
+            ]} 
+          />
+        </div>
+        
+        {/* 页面标题 */}
+        <div className="mb-6">
           <div className="text-center">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              AI简历分析报告
+              🤖 AI简历分析报告
             </h1>
             <p className="text-lg text-muted-foreground">
               基于DeepSeek AI的深度技术画像分析
@@ -200,9 +203,12 @@ export default function ResumeAnalysisPage() {
                     className="mb-4"
                   />
                   {aiProfile.experienceReasoning && (
-                    <p className="text-sm text-gray-600">
-                      <strong>评估依据：</strong>{aiProfile.experienceReasoning}
-                    </p>
+                    <div className="text-sm text-gray-600">
+                      <strong>评估依据：</strong>
+                      <div className="mt-1">
+                        {aiProfile.experienceReasoning}
+                      </div>
+                    </div>
                   )}
                 </div>
                 <div>
@@ -211,7 +217,7 @@ export default function ResumeAnalysisPage() {
                     {aiProfile.roleMatchingAnalysis && Object.entries(aiProfile.roleMatchingAnalysis).slice(0, 5).map(([role, score]: [string, any]) => (
                       <div key={role} className="flex justify-between items-center">
                         <span className="text-sm">{role}</span>
-                        <Badge variant="outline">{score}%</Badge>
+                        <Badge variant="outline">{typeof score === 'string' && score.includes('%') ? score : `${score}%`}</Badge>
                       </div>
                     ))}
                   </div>
@@ -337,10 +343,14 @@ export default function ResumeAnalysisPage() {
                         </div>
                       )}
                       
-                      {project.highlights && (
+                      {project.highlights && project.highlights.length > 0 && (
                         <div className="text-sm">
                           <span className="font-medium">亮点成果：</span>
-                          <span className="text-gray-600 ml-2">{project.highlights}</span>
+                          <span className="text-gray-600 ml-2">
+                            {Array.isArray(project.highlights) 
+                              ? project.highlights.join('; ') 
+                              : project.highlights}
+                          </span>
                         </div>
                       )}
                     </div>
