@@ -161,6 +161,52 @@ model AnalysisResult {
   @@index([analysisType])
 }
 
+// 分析任务表 - 用于跟踪分析作业的运行状态
+model AnalysisJob {
+  id                  String          @id @default(cuid())
+  name                String          // 项目名称
+  description         String?         @db.Text
+  repoUrl             String          // GitHub仓库地址
+  branch              String          @default("main")
+  selectedAnalysis    String[]        @default([]) // 选择的分析类型 (如 'architecture', 'code-structure', 'api-docs')
+  
+  // 运行状态
+  status              AnalysisStatus  @default(PENDING)
+  progress            Float           @default(0) // 0-100
+  error               String?         @db.Text
+  
+  // 生成的文档
+  documentsGenerated  Int?            @default(0)
+  generatedDocIds     String[]        @default([])
+  
+  // 时间戳
+  startedAt           DateTime?
+  completedAt         DateTime?
+  lastUpdated         DateTime        @default(now())
+  createdAt           DateTime        @default(now())
+  
+  @@unique([repoUrl, branch])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// 生成的文档表 - 存储分析生成的文档
+model GeneratedDocument {
+  id              String          @id @default(cuid())
+  title           String
+  category        String
+  content         String          @db.Text
+  tags            String[]        @default([])
+  readTime        String?
+  repository      String?         // 关联的仓库名称
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  @@index([category])
+  @@index([repository])
+}
+
 // 枚举定义
 enum UserRole {
   DEVELOPER

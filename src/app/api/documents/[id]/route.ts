@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 
-const DOCS_DIR = '/home/ink/Ink-hz-github/aetheria-core-new/docs/demo/result'
+// Default docs directory - can be overridden via KNOWLEDGE_BASE_PATH env var
+const DOCS_DIR = process.env.KNOWLEDGE_BASE_PATH || join(process.cwd(), 'docs', 'demo', 'result')
 
 // 文档配置映射
 const DOC_CONFIG = {

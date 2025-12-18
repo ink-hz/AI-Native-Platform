@@ -6,6 +6,9 @@ const readFile = promisify(fs.readFile)
 const readdir = promisify(fs.readdir)
 const stat = promisify(fs.stat)
 
+// Default knowledge base path - can be overridden via KNOWLEDGE_BASE_PATH env var
+const DEFAULT_KNOWLEDGE_BASE_PATH = path.join(process.cwd(), 'docs', 'demo', 'result')
+
 export interface Document {
   id: string
   title: string
@@ -21,8 +24,8 @@ export class MCPDocumentService {
   private initialized = false
   private initializationPromise: Promise<void> | null = null
 
-  constructor(knowledgeBasePath: string = '/home/ink/Ink-hz-github/aetheria-core-new/docs/demo/result') {
-    this.knowledgeBasePath = knowledgeBasePath
+  constructor(knowledgeBasePath?: string) {
+    this.knowledgeBasePath = knowledgeBasePath || process.env.KNOWLEDGE_BASE_PATH || DEFAULT_KNOWLEDGE_BASE_PATH
   }
 
   async initialize(): Promise<void> {

@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
           documentation: "/mcp/docs"
         })
 
-      case 'search':
+      case 'search': {
         // 搜索文档
         const query = searchParams.get('query')
         const limit = parseInt(searchParams.get('limit') || '10')
@@ -58,8 +58,9 @@ export async function GET(request: NextRequest) {
           total: limitedResults.length,
           totalFound: searchResults.length
         })
+      }
 
-      case 'retrieve':
+      case 'retrieve': {
         // 获取完整文档
         const docId = searchParams.get('id')
         
@@ -88,8 +89,9 @@ export async function GET(request: NextRequest) {
             path: document.path
           }
         })
+      }
 
-      case 'context':
+      case 'context': {
         // 获取相关上下文 - 供AI模型使用
         const contextQuery = searchParams.get('query')
         const maxDocs = parseInt(searchParams.get('maxDocs') || '5')
@@ -113,14 +115,15 @@ export async function GET(request: NextRequest) {
             source: "ZTP Knowledge Base"
           }
         })
+      }
 
-      case 'list':
+      case 'list': {
         // 列出文档
         const type = searchParams.get('type')
         let documents
 
         if (type && ['analysis', 'design', 'requirements', 'rules'].includes(type)) {
-          documents = await mcpService.getDocumentsByType(type as any)
+          documents = await mcpService.getDocumentsByType(type as 'analysis' | 'design' | 'requirements' | 'rules')
         } else {
           documents = await mcpService.getAllDocuments()
         }
@@ -136,6 +139,7 @@ export async function GET(request: NextRequest) {
           total: documents.length,
           type: type || 'all'
         })
+      }
 
       default:
         return NextResponse.json(
@@ -168,7 +172,7 @@ export async function POST(request: NextRequest) {
     }
 
     switch (action) {
-      case 'batch_search':
+      case 'batch_search': {
         // 批量搜索
         const { queries, limit = 5 } = params
         
@@ -199,8 +203,9 @@ export async function POST(request: NextRequest) {
           batchResults,
           totalQueries: queries.length
         })
+      }
 
-      case 'semantic_search':
+      case 'semantic_search': {
         // 语义搜索（可以扩展为向量搜索）
         const { query, contextWindow = 1000 } = params
         
@@ -224,6 +229,7 @@ export async function POST(request: NextRequest) {
           })),
           total: semanticResults.length
         })
+      }
 
       case 'refresh':
         // 刷新知识库
